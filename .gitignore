@@ -1,0 +1,62 @@
+# Dependencies
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+venv/
+.venv/
+
+# Build
+dist/
+build/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfplan
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings (personal, not shared)
+.claude/settings.local.json
+
+# Kiro local env
+.kiro/settings/.env
+
+# Agent memory (session-specific)
+.claude/agent-memory/
+
+# Test
+coverage/
+.pytest_cache/
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Build artifacts
+lambda.zip
+tfplan
+src/web/node_modules/
+src/web/dist/

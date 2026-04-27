@@ -1,0 +1,13 @@
+{
+  "name": "Lint on Save",
+  "version": "1.0.0",
+  "description": "Run linter on saved files. See .ai/hooks/lint-on-save.md",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**/*.py"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "ruff check --fix"
+  }
+}

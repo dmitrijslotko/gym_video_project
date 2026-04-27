@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(python *)", "Bash(pip *)", "Bash(pytest *)", "Write"]
+  },
+  "model": "sonnet"
+}

@@ -1,0 +1,26 @@
+# Project Rules
+
+This project follows **spec-driven development**. All project knowledge lives in `.ai/` — read it before doing anything.
+
+## Essential Reading
+
+- `.ai/steering/product.md` — product context
+- `.ai/steering/tech.md` — technology stack
+- `.ai/steering/structure.md` — project layout
+- `.ai/steering/code-conventions.md` — coding standards, TDD, git conventions
+- `.ai/specs/` — feature specifications (requirements → design → tasks)
+
+## Agent Personas
+
+When asked to design, implement, or review, read the matching persona:
+- `.ai/agents/architect.md` — design and spec creation (read-only)
+- `.ai/agents/implementer.md` — TDD implementation from specs
+- `.ai/agents/reviewer.md` — code review against specs
+
+## Key Rules
+
+- Never start coding without a spec in `.ai/specs/<feature>/`
+- Follow TDD: test first, implement, refactor
+- Python only for application code, Terraform for infrastructure
+- Google-style docstrings on every function, method, and class
+- Commit format: `<type>(<scope>): <description>`

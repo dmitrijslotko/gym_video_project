@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": ["Read", "Glob", "Grep", "LS"],
+    "deny": ["Bash(rm -rf *)", "Bash(git push --force)"]
+  },
+  "env": {
+    "SPEC_DIR": ".ai/specs",
+    "STEERING_DIR": ".ai/steering"
+  }
+}

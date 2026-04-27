@@ -1,0 +1,13 @@
+{
+  "name": "Auto Test on Save",
+  "version": "1.0.0",
+  "description": "Run relevant tests when source files are saved. See .ai/hooks/auto-test.md",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**/*.py"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "python -m pytest --tb=short -q"
+  }
+}
