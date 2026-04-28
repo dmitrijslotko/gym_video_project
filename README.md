@@ -1,84 +1,127 @@
-# Spec-Driven Development Template
+# Gym Footage Viewer
 
-A project template for **spec-driven development** — agent-agnostic, designed to work with any AI coding assistant (Kiro, Claude Code, Cursor, Copilot, Aider, etc.).
+A self-hosted system for downloading security camera footage from a UniFi Protect NVR, storing it in AWS S3, and viewing it through a simple web portal.
 
-## Architecture
+Built entirely with AI-assisted spec-driven development using [Kiro IDE](https://kiro.dev).
+
+## Live Demo
+
+Portal: `https://d3ejfobptr2red.cloudfront.net`
+
+## How It Works
 
 ```
-.ai/                  ← Source of truth (agent-agnostic)
-├── steering/         ← Product, tech, structure, conventions
-├── specs/            ← Feature specifications
-├── agents/           ← Agent personas (architect, implementer, reviewer)
-├── hooks/            ← Automation definitions
-└── docs/             ← Per-agent setup guides
-
-.kiro/                ← Thin wrapper for Kiro IDE
-.claude/              ← Thin wrapper for Claude Code CLI
-.cursorrules          ← Thin wrapper for Cursor
-CLAUDE.md             ← Thin wrapper for Claude Code CLI
+┌─────────────┐     ┌──────────────────┐     ┌─────────┐     ┌──────────────┐
+│  UniFi NVR  │────▶│  Python CLI      │────▶│  AWS S3 │◀────│  Lambda API  │
+│  (LAN)      │     │  (Docker-based)  │     │         │     │              │
+└─────────────┘     └──────────────────┘     └─────────┘     └──────┬───────┘
+                                                                     │
+                                              ┌──────────────┐       │
+                                              │  React SPA   │◀──────┘
+                                              │  (CloudFront)│
+                                              └──────────────┘
 ```
 
-All actual project knowledge lives in `.ai/`. Agent-specific directories (`.kiro/`, `.claude/`, `.cursorrules`) are thin wrappers that reference `.ai/` content.
+1. **Download**: Python CLI runs `unifitoolbox/protect-archiver` Docker container to pull footage from the NVR in 1-hour chunks
+2. **Upload**: Files are uploaded to S3 with multipart support for large files
+3. **Browse**: React SPA served via CloudFront lets you pick a date and see available recordings
+4. **Play**: Videos stream directly from S3 via presigned URLs
 
 ## Quick Start
 
-1. Copy this template into your project root
-2. Fill in the TODO sections in `.ai/steering/` (product.md, tech.md, structure.md)
-3. Your preferred agent is ready — Kiro, Claude Code, and Cursor wrappers are included
-4. Start building features with specs
+### Prerequisites
 
-## Workflow
+- Docker (for downloading footage from NVR)
+- Python 3.9+
+- Node.js 18+ (for building the web portal)
+- AWS CLI configured with credentials
+- Terraform 1.0+
 
-### 1. Design
+### 1. Deploy Infrastructure
 
-Create a spec before writing code. A spec has three files in `.ai/specs/<feature>/`:
-
-- `requirements.md` — what to build (EARS-notation acceptance criteria)
-- `design.md` — how to build it (architecture, interfaces, data flow)
-- `tasks.md` — build order (phased checklist with dependencies)
-
-### 2. Implement
-
-Work through `tasks.md` in order. Follow the TDD cycle: test first, implement, refactor.
-
-### 3. Review
-
-Check that every acceptance criterion is met, architecture matches design, tests cover requirements.
-
-### 4. Sync Specs
-
-If you coded without following a spec, reconcile specs with reality.
-
-## Adding Support for a New Agent
-
-1. Read `.ai/docs/` for examples of how existing wrappers work
-2. Create the agent's config file/directory (e.g., `.aider/`, `.copilot/`)
-3. Point it at `.ai/steering/` and `.ai/specs/`
-4. Document the setup in `.ai/docs/<agent-name>-setup.md`
-
-## Folder Structure
-
-```
-├── .ai/                         # Agent-agnostic project knowledge (source of truth)
-│   ├── steering/                # Product, tech, structure, conventions
-│   ├── specs/                   # Feature specs (requirements → design → tasks)
-│   │   └── _templates/          # Blank spec templates
-│   ├── agents/                  # Agent personas
-│   ├── hooks/                   # Automation definitions
-│   └── docs/                    # Per-agent setup guides
-├── .kiro/                       # Kiro wrapper → references .ai/
-├── .claude/                     # Claude Code wrapper → references .ai/
-├── .cursorrules                 # Cursor wrapper → references .ai/
-├── CLAUDE.md                    # Claude Code entry point → references .ai/
-├── CONTRIBUTING.md              # Onboarding and workflow guide
-├── CHANGELOG.md                 # Release notes
-├── Makefile                     # Task runner
-├── *.tf                         # Terraform root module files
-├── configs/                     # Terraform per-environment configs
-├── docs/                        # Architecture docs and ADRs
-└── src/                         # Application code
+```bash
+terraform init
+terraform apply
 ```
 
-## Contributing
+This creates: S3 buckets, Lambda function, API Gateway, CloudFront distribution.
 
-See `CONTRIBUTING.md` for onboarding, workflow, and code standards.
+### 2. Download Footage
+
+```bash
+export NVR_PASSWORD="your-nvr-password"
+export FOOTAGE_S3_BUCKET="gym-video-footage-stg"
+
+python3 -m src.downloader.cli --start="2026-04-27 16:00:00" --end="2026-04-27 22:00:00"
+```
+
+### 3. Deploy Web Portal
+
+```bash
+cd src/web && npm install && npm run build && cd ../..
+aws s3 sync src/web/dist/ s3://gym-video-web-stg --delete
+```
+
+## Configuration
+
+All configuration is via environment variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NVR_ADDRESS` | `192.168.1.1` | UniFi Protect NVR IP address |
+| `NVR_USERNAME` | `videoadmin` | NVR login username |
+| `NVR_PASSWORD` | (required) | NVR login password |
+| `FOOTAGE_S3_BUCKET` | (required) | S3 bucket name for footage storage |
+| `LOCAL_DOWNLOAD_DIR` | `~/Downloads/unifi-footage` | Local directory for temporary downloads |
+| `DOWNLOAD_TIMEOUT` | `999999999` | Docker download request timeout |
+
+## CLI Options
+
+```bash
+python3 -m src.downloader.cli \
+  --start="2026-04-27 16:00:00" \
+  --end="2026-04-27 22:00:00" \
+  --cameras=all \
+  --chunk-minutes=60 \
+  --skip-upload  # optional: download only, don't upload to S3
+```
+
+## Project Structure
+
+```
+├── src/
+│   ├── downloader/          # Python CLI (download + S3 upload)
+│   ├── lambda/              # AWS Lambda API (list footage, presigned URLs)
+│   └── web/                 # React SPA (date picker, video player)
+├── *.tf                     # Terraform infrastructure
+├── configs/                 # Per-environment Terraform configs
+├── .ai/                     # Spec-driven development knowledge base
+│   ├── specs/               # Feature specifications
+│   ├── steering/            # Project context and conventions
+│   └── agents/              # AI agent personas
+├── .kiro/                   # Kiro IDE configuration
+├── .claude/                 # Claude Code configuration
+└── .cursorrules             # Cursor configuration
+```
+
+## Spec-Driven Development
+
+This project uses spec-driven development. All features are specified before implementation:
+
+- `.ai/specs/footage-pipeline/requirements.md` — what to build
+- `.ai/specs/footage-pipeline/design.md` — how to build it
+- `.ai/specs/footage-pipeline/tasks.md` — implementation checklist
+
+The `.ai/` directory is the agent-agnostic source of truth. Wrappers for Kiro, Claude Code, and Cursor reference it.
+
+## Tech Stack
+
+- Python 3.12 + Click (CLI)
+- React 19 + Vite (Web portal)
+- AWS: S3, Lambda, API Gateway, CloudFront
+- Terraform (Infrastructure as Code)
+- Docker: `unifitoolbox/protect-archiver`
+
+## License
+
+MIT
