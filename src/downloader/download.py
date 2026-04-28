@@ -9,7 +9,7 @@ from . import config
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_CHUNK_MINUTES = 10
+DEFAULT_CHUNK_MINUTES = 60
 DATETIME_FMT = "%Y-%m-%d %H:%M:%S"
 
 

@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { fetchCameras, fetchFootage } from "./api/footage.js";
-import DateCameraPicker from "./components/DateCameraPicker.jsx";
 import FootageList from "./components/FootageList.jsx";
 import VideoPlayer from "./components/VideoPlayer.jsx";
 
 export default function App() {
-  const [cameras, setCameras] = useState([]);
   const [camera, setCamera] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [files, setFiles] = useState([]);
@@ -14,20 +12,18 @@ export default function App() {
 
   useEffect(() => {
     fetchCameras()
-      .then(setCameras)
-      .catch(() => setCameras([]));
+      .then((cams) => { if (cams.length > 0) setCamera(cams[0]); })
+      .catch(() => {});
   }, []);
 
-  const loadFootage = async () => {
+  useEffect(() => {
     if (!camera || !date) return;
     setLoading(true);
-    try {
-      setFiles(await fetchFootage(camera, date));
-    } catch {
-      setFiles([]);
-    }
-    setLoading(false);
-  };
+    fetchFootage(camera, date)
+      .then(setFiles)
+      .catch(() => setFiles([]))
+      .finally(() => setLoading(false));
+  }, [camera, date]);
 
   return (
     <div style={{ maxWidth: 900, margin: "0 auto", padding: 20 }}>
@@ -42,21 +38,19 @@ export default function App() {
         <h1 style={{ margin: 0 }}>Footage Viewer</h1>
       </div>
 
-      <DateCameraPicker
-        cameras={cameras}
-        camera={camera}
-        date={date}
-        onCameraChange={setCamera}
-        onDateChange={setDate}
-        onLoad={loadFootage}
-        loading={loading}
-      />
+      <div style={{ marginBottom: 20 }}>
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          aria-label="Select date"
+        />
+        {loading && <span style={{ marginLeft: 12 }}>Loading...</span>}
+      </div>
 
       <VideoPlayer src={playing} />
 
-      {files.length === 0 && !loading && (
-        <p>No recordings found</p>
-      )}
+      {files.length === 0 && !loading && <p>No recordings found</p>}
 
       <FootageList files={files} onSelect={setPlaying} />
     </div>

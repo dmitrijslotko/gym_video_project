@@ -10,7 +10,7 @@ from .upload import upload_to_s3
 @click.option("--start", required=True, help="Start time, e.g. '2026-04-27 16:00:00'")
 @click.option("--end", required=True, help="End time, e.g. '2026-04-27 22:00:00'")
 @click.option("--cameras", default="all", help="Camera filter (default: all)")
-@click.option("--chunk-minutes", default=10, help="Download in chunks of N minutes (default: 10)")
+@click.option("--chunk-minutes", default=60, help="Download in chunks of N minutes (default: 60)")
 @click.option("--skip-upload", is_flag=True, help="Download only, skip S3 upload")
 def main(start: str, end: str, cameras: str, chunk_minutes: int, skip_upload: bool) -> None:
     """Download footage from UniFi Protect and upload to S3."""
